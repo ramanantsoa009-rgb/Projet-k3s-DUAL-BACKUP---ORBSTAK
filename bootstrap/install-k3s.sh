@@ -27,9 +27,10 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 # Jamais ecrit dans le depot.
 : "${K3S_TOKEN:?La variable K3S_TOKEN est obligatoire}"
 
-# Version de k3s (canal = version mineure de Kubernetes).
-# Les 3 noeuds DOIVENT avoir la meme version.
-CHANNEL="${K3S_CHANNEL:-v1.37}"
+# Version EXACTE de k3s, identique sur tous les noeuds.
+# Relevee lors de l'installation de vps1 (labo).
+# A changer ici, et seulement ici, lors d'une mise a jour planifiee.
+VERSION="${K3S_VERSION:-v1.37.3+k3s1}"
 
 CONFIG_SRC="$DIR/$ENV/config-$NODE.yaml"
 
@@ -40,17 +41,19 @@ if [[ ! -f "$CONFIG_SRC" ]]; then
 fi
 
 # --- Installation ---------------------------------------------------
-echo ">> Noeud : $NODE | Environnement : $ENV | Canal k3s : $CHANNEL"
+echo ">> Noeud : $NODE | Environnement : $ENV | Version k3s : $VERSION"
 
 # Place la configuration la ou k3s la lit au demarrage.
 # Droits 0600 : lisible uniquement par root.
 install -d -m 0755 /etc/rancher/k3s
 install -m 0600 "$CONFIG_SRC" /etc/rancher/k3s/config.yaml
 
-# Script officiel k3s : telecharge le binaire, cree le service
-# systemd "k3s" et demarre le noeud en mode server (API + etcd).
+# Script officiel k3s, avec la version exacte (et non un canal)
+# pour que tous les noeuds soient strictement identiques.
+# Il telecharge le binaire, cree le service systemd "k3s"
+# et demarre le noeud en mode server (API + etcd).
 curl -sfL https://get.k3s.io \
-  | INSTALL_K3S_CHANNEL="$CHANNEL" K3S_TOKEN="$K3S_TOKEN" sh -s - server
+  | INSTALL_K3S_VERSION="$VERSION" K3S_TOKEN="$K3S_TOKEN" sh -s - server
 
-# Version exacte installee : a noter pour installer la meme en prod.
+# Version reellement installee, pour controle.
 echo ">> OK : $NODE installe - $(k3s --version | head -1)"

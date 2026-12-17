@@ -1,0 +1,34 @@
+# ==================================================================
+# Labo k3s HA - Noeud vps2 (role : secours, identique a vps1)
+# Copie par install-k3s.sh vers /etc/rancher/k3s/config.yaml
+# ==================================================================
+
+# Adresse de l'API d'un noeud deja dans le cluster.
+# Remplace "cluster-init" : vps2 REJOINT le cluster, il n'en cree pas.
+# Le jeton (K3S_TOKEN) est fourni par le script, jamais ecrit ici.
+server: https://192.168.139.29:6443
+
+# Nom du noeud dans "kubectl get nodes".
+node-name: vps2
+
+# IPv4 de vps2 (evite l'IPv6 fournie par OrbStack).
+node-ip: 192.168.139.125
+
+# Identique sur les 3 noeuds.
+tls-san:
+  - 192.168.139.29
+  - 192.168.139.125
+  - 192.168.139.94
+
+# Identique sur les 3 noeuds, sinon le reseau des pods ne fonctionne pas.
+flannel-backend: wireguard-native
+embedded-registry: true
+
+# Zone differente : represente le 2e hebergeur.
+node-label:
+  - "topology.kubernetes.io/zone=hebergeur-2"
+
+# Limite des logs des conteneurs : 10 Mo x 3 fichiers.
+kubelet-arg:
+  - "container-log-max-size=10Mi"
+  - "container-log-max-files=3"

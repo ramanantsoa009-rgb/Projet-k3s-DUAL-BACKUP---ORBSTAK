@@ -1,0 +1,40 @@
+# ==================================================================
+# Labo k3s HA - Noeud vps3 (role : arbitre)
+# Vote dans etcd (quorum 2/3), mais ne fait tourner aucune appli.
+# Copie par install-k3s.sh vers /etc/rancher/k3s/config.yaml
+# ==================================================================
+
+# Rejoint le cluster existant (comme vps2).
+server: https://192.168.139.29:6443
+
+# Nom du noeud dans "kubectl get nodes".
+node-name: vps3
+
+# IPv4 de vps3 (evite l'IPv6 fournie par OrbStack).
+node-ip: 192.168.139.94
+
+# Identique sur les 3 noeuds.
+tls-san:
+  - 192.168.139.29
+  - 192.168.139.125
+  - 192.168.139.94
+
+# Identique sur les 3 noeuds.
+flannel-backend: wireguard-native
+embedded-registry: true
+
+# Zone : represente le 3e hebergeur.
+node-label:
+  - "topology.kubernetes.io/zone=hebergeur-3"
+
+# "Taint" : marque qui repousse les applis.
+# NoSchedule = Kubernetes ne place ici aucun nouveau pod,
+# sauf ceux qui declarent explicitement tolerer cette marque.
+# Resultat : seuls l'API et etcd tournent sur l'arbitre.
+node-taint:
+  - "node-role.kubernetes.io/control-plane:NoSchedule"
+
+# Limite des logs des conteneurs : 10 Mo x 3 fichiers.
+kubelet-arg:
+  - "container-log-max-size=10Mi"
+  - "container-log-max-files=3"
