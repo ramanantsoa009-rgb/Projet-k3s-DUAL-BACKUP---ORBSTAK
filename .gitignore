@@ -1,0 +1,20 @@
+# ------------------------------------------------------------------
+# Labo k3s HA - fichiers a ne JAMAIS versionner
+# Ils donnent acces au cluster.
+# ------------------------------------------------------------------
+
+# Jetons d'adhesion au cluster k3s
+# (stockes hors du depot, dans ~/.k3s-lab/)
+*.token
+
+# Fichiers d'acces au cluster pour kubectl
+# (equivalent d'un mot de passe administrateur)
+kubeconfig*
+*.kubeconfig
+
+# Variables d'environnement locales (peuvent contenir des secrets)
+.env
+.env.*
+
+# Fichiers systeme macOS sans interet
+.DS_Store

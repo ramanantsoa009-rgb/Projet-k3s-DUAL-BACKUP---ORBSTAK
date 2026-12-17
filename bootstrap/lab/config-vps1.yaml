@@ -1,0 +1,40 @@
+# ==================================================================
+# Labo k3s HA - Noeud vps1 (role : principal)
+# Copie par install-k3s.sh vers /etc/rancher/k3s/config.yaml
+# ==================================================================
+
+# Demarre un NOUVEAU cluster avec etcd integre (haute dispo).
+# A mettre UNIQUEMENT sur ce premier noeud, une seule fois.
+cluster-init: true
+
+# Nom du noeud dans "kubectl get nodes".
+node-name: vps1
+
+# IPv4 du noeud. On la fixe pour que k3s n'utilise pas l'IPv6
+# fournie par OrbStack. En prod : l'IP publique (ou privee) du VPS.
+node-ip: 192.168.139.29
+
+# Adresses acceptees par le certificat de l'API Kubernetes (port 6443).
+# On liste les 3 noeuds : kubectl pourra passer par n'importe lequel.
+tls-san:
+  - 192.168.139.29
+  - 192.168.139.125
+  - 192.168.139.94
+
+# Reseau des pods : tunnel WireGuard chiffre entre les noeuds.
+# DOIT etre identique sur les 3 noeuds.
+flannel-backend: wireguard-native
+
+# Registre pair-a-pair (Spegel) : les noeuds se partagent les images
+# deja telechargees, sans repasser par Internet.
+embedded-registry: true
+
+# Zone = hebergeur. Sert a repartir les replicas et a garder
+# le trafic local au noeud qui le recoit.
+node-label:
+  - "topology.kubernetes.io/zone=hebergeur-1"
+
+# Limite les logs des conteneurs : 10 Mo par fichier, 3 fichiers maximum.
+kubelet-arg:
+  - "container-log-max-size=10Mi"
+  - "container-log-max-files=3"
