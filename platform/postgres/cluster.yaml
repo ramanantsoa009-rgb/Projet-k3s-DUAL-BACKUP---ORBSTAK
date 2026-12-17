@@ -1,0 +1,63 @@
+# ==================================================================
+# Labo k3s HA - Cluster PostgreSQL "pg-main" (CloudNativePG)
+#
+# 2 instances : 1 primaire + 1 replique, sur 2 noeuds differents.
+# Replication SYNCHRONE : une ecriture n'est validee que lorsque
+# la replique l'a recue -> aucune perte de donnees a la bascule.
+# ==================================================================
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg-main
+  namespace: db
+  annotations:
+    # PROTECTION : ArgoCD ne supprimera jamais ce cluster automatiquement,
+    # meme si ce fichier est retire de Git. Une base se supprime a la main,
+    # en connaissance de cause.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  # 1 primaire + 1 replique.
+  instances: 2
+
+  # Image officielle PostgreSQL 18 de CloudNativePG
+  # (disponible en ARM pour le labo et en x86 pour les VPS).
+  imageName: ghcr.io/cloudnative-pg/postgresql:18
+
+  # Placement : jamais 2 instances sur le meme noeud.
+  # vps3 est exclu par son taint (les pods PostgreSQL ne le tolerent pas).
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
+
+  postgresql:
+    synchronous:
+      # 1 replique doit confirmer chaque ecriture.
+      method: any
+      number: 1
+      # "preferred" : si la replique est absente, la primaire continue
+      # d'accepter les ecritures (sans attendre) au lieu de se bloquer.
+      # La protection synchrone revient des le retour de la replique.
+      dataDurability: preferred
+
+  # Creation initiale : une base "app" appartenant a l'utilisateur "app".
+  # Le mot de passe est genere automatiquement par l'operateur et range
+  # dans un Secret Kubernetes "pg-main-app" (jamais ecrit dans Git).
+  bootstrap:
+    initdb:
+      database: app
+      owner: app
+
+  # Stockage : un volume par instance, sur le disque local du noeud.
+  # Labo : 2 Go. Production : a dimensionner (environ 60 Go).
+  storage:
+    size: 2Gi
+    storageClass: local-path
+
+  # Ressources limitees pour tenir dans les 16 Go du Mac.
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 100m
+    limits:
+      memory: 512Mi

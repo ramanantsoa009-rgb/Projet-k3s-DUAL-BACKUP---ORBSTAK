@@ -1,0 +1,29 @@
+# ==================================================================
+# Labo k3s HA - Application ArgoCD : cluster PostgreSQL pg-main
+# Applique le contenu de platform/postgres/ dans l'espace "db".
+# ==================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: postgres
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: git@github.com:ramanantsoa009-rgb/Projet-k3s-DUAL-BACKUP---ORBSTAK.git
+    targetRevision: main
+    path: platform/postgres
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: db
+
+  syncPolicy:
+    automated:
+      # JAMAIS de suppression automatique pour les donnees.
+      prune: false
+      selfHeal: true
+    syncOptions:
+      # Cree l'espace de noms "db" s'il n'existe pas.
+      - CreateNamespace=true
