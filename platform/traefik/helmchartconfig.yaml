@@ -1,0 +1,51 @@
+# ==================================================================
+# Labo k3s HA - Reglages de Traefik (installe par k3s)
+#
+# k3s installe Traefik via un chart Helm. On ne modifie pas son
+# Deployment directement (k3s l'ecraserait) : on fournit nos valeurs
+# via cet objet HelmChartConfig, que k3s fusionne avec les siennes.
+# ==================================================================
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  # Doit porter le meme nom et le meme namespace que le chart k3s.
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    # 2 copies : une par noeud applicatif (vps1 et vps2).
+    deployment:
+      replicas: 2
+    # Placement OBLIGATOIRE sur les noeuds qui recoivent le trafic web
+    # (etiquette posee a l'etape 1.6 sur vps1 et vps2).
+    # Necessaire car k3s fournit Traefik avec des tolerances pour les
+    # taints "control-plane" : sans ce selecteur, il peut aller sur vps3.
+    nodeSelector:
+      svccontroller.k3s.cattle.io/enablelb: "true"
+
+    # Anti-affinite OBLIGATOIRE : jamais 2 copies sur le meme noeud.
+    # vps3 etant exclu par son taint, on obtient 1 copie sur vps1
+    # et 1 copie sur vps2.
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: traefik
+            topologyKey: kubernetes.io/hostname
+
+    # Mise a jour : on remplace une copie a la fois, SANS en creer
+    # une 3e temporaire (maxSurge 0). Avec l'anti-affinite et seulement
+    # 2 noeuds possibles, une 3e copie ne trouverait aucune place et
+    # la mise a jour resterait bloquee.
+    updateStrategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxUnavailable: 1
+        maxSurge: 0
+
+    # Budget de perturbation : pendant une maintenance volontaire
+    # (vidage d'un noeud), Kubernetes garde toujours au moins 1 copie.
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
