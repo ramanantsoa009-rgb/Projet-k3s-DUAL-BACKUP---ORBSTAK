@@ -44,3 +44,9 @@ Cluster k3s en haute disponibilite, etcd integre sur 3 noeuds :
   via l'etiquette svccontroller.k3s.cattle.io/enablelb=true.
   Sur un cluster existant : kubectl label node <noeud> svccontroller.k3s.cattle.io/enablelb=true
   Sur une nouvelle installation : etiquette deja presente dans config-vps1/2.yaml
+
+- Etape 1.7 : Traefik en 2 copies (une sur vps1, une sur vps2)
+  Fichier : platform/traefik/helmchartconfig.yaml
+  Lecon : un taint ne suffit pas. Traefik (fourni par k3s) tolere les
+  taints control-plane et pouvait aller sur vps3. Correction par
+  nodeSelector sur l'etiquette enablelb=true (noeuds web uniquement).
