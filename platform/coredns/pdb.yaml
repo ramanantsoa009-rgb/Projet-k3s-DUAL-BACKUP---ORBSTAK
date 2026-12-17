@@ -1,0 +1,18 @@
+# ==================================================================
+# Labo k3s HA - Budget de perturbation de CoreDNS
+#
+# Lors d'une maintenance volontaire (kubectl drain d'un noeud),
+# Kubernetes refuse d'arreter une copie si cela laisse moins
+# d'une copie disponible. Le DNS du cluster ne s'arrete jamais.
+# ==================================================================
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: coredns
+  namespace: kube-system
+spec:
+  # Toujours au moins 1 copie de CoreDNS en fonctionnement.
+  minAvailable: 1
+  selector:
+    matchLabels:
+      k8s-app: kube-dns

@@ -1,0 +1,48 @@
+# ==================================================================
+# Labo k3s HA - Correctif de haute dispo pour CoreDNS
+#
+# CoreDNS n'est plus gere par k3s (fichier coredns.yaml.skip sur les
+# 3 noeuds). Ce correctif est applique au Deployment existant par :
+#   kubectl -n kube-system patch deployment coredns \
+#     --type strategic --patch-file platform/coredns/coredns-ha-patch.yaml
+#
+# Type "strategic" : on ne remplace que les champs listes ici,
+# le reste de la config k3s (image, volumes, config DNS) est conserve.
+# ==================================================================
+spec:
+  # 2 copies : une sur vps1, une sur vps2.
+  replicas: 2
+
+  # Mise a jour une copie a la fois, sans 3e copie temporaire.
+  # Avec l'anti-affinite et 2 noeuds possibles, une 3e copie ne
+  # trouverait pas de place et bloquerait la mise a jour.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+
+  template:
+    spec:
+      affinity:
+        # Placement OBLIGATOIRE sur les noeuds applicatifs.
+        # Necessaire car k3s fournit CoreDNS avec une tolerance pour le
+        # taint "control-plane" : sans cette regle, il peut aller sur vps3.
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: topology.kubernetes.io/zone
+                    operator: In
+                    values:
+                      - hebergeur-1
+                      - hebergeur-2
+
+        # Jamais 2 copies sur le meme noeud : si un noeud tombe,
+        # l'autre copie continue de repondre aux requetes DNS.
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  k8s-app: kube-dns
+              topologyKey: kubernetes.io/hostname
