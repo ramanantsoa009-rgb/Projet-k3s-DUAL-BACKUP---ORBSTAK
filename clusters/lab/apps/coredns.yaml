@@ -1,0 +1,31 @@
+# ==================================================================
+# Labo k3s HA - Application ArgoCD : PDB de CoreDNS
+#
+# Seul pdb.yaml est gere par ArgoCD (option "include").
+# coredns-ha-patch.yaml est un correctif (pas un objet complet) :
+# il reste applique a la main lors du bootstrap (voir docs).
+# ==================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: coredns-config
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: git@github.com:ramanantsoa009-rgb/Projet-k3s-DUAL-BACKUP---ORBSTAK.git
+    targetRevision: main
+    path: platform/coredns
+    # Ne lire QUE ce fichier dans le dossier.
+    directory:
+      include: "pdb.yaml"
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
