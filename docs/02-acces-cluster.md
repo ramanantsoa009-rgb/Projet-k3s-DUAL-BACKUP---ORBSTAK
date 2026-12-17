@@ -29,3 +29,13 @@ Le .gitignore bloque tout fichier kubeconfig*.
 - server: https://<IP_publique_VPS1>:6443
 - Port 6443 ouvert UNIQUEMENT pour l'IP du poste d'administration
   et les IP des 2 autres VPS.
+
+  ## Outils du poste d'administration (macOS)
+- kubectl et helm installes via Homebrew (/opt/homebrew/bin).
+- Plusieurs kubectl coexistent (OrbStack, Docker, Homebrew).
+  OrbStack fournit /usr/local/bin/kubectl (v1.33), trop ancien.
+- Correction : /opt/homebrew/bin place en tete du PATH, a la FIN de ~/.zshrc :
+  export PATH="/opt/homebrew/bin:$PATH"
+- Regle : le client kubectl doit etre a +/- 1 version mineure du cluster.
+  Verifier avec : kubectl version
+- Versions au moment du labo : kubectl v1.38.0, helm v4.3.3, cluster v1.37.3+k3s1
