@@ -31,8 +31,11 @@ embedded-registry: true
 
 # Zone = hebergeur. Sert a repartir les replicas et a garder
 # le trafic local au noeud qui le recoit.
+# enablelb=true : ce noeud recoit le trafic web (ports 80/443).
+# Seuls les noeuds portant cette etiquette sont utilises par ServiceLB.
 node-label:
   - "topology.kubernetes.io/zone=hebergeur-1"
+  - "svccontroller.k3s.cattle.io/enablelb=true"
 
 # Limite les logs des conteneurs : 10 Mo par fichier, 3 fichiers maximum.
 kubelet-arg:
