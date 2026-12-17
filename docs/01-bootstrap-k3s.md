@@ -38,3 +38,9 @@ Cluster k3s en haute disponibilite, etcd integre sur 3 noeuds :
 ## Points a corriger (etapes suivantes)
 - svclb-traefik tourne sur vps3 : limiter l'entree web a vps1 et vps2
 - coredns et traefik en 1 seule copie sur vps1 : passer a 2 copies
+
+## Corrections appliquees
+- Etape 1.6 : ServiceLB (ports 80/443) limite a vps1 et vps2
+  via l'etiquette svccontroller.k3s.cattle.io/enablelb=true.
+  Sur un cluster existant : kubectl label node <noeud> svccontroller.k3s.cattle.io/enablelb=true
+  Sur une nouvelle installation : etiquette deja presente dans config-vps1/2.yaml
