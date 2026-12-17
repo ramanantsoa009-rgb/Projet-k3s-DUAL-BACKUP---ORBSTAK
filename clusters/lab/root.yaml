@@ -1,0 +1,39 @@
+# ==================================================================
+# Labo k3s HA - Application racine ArgoCD ("app of apps")
+#
+# Appliquee UNE SEULE FOIS a la main :
+#   kubectl apply -f clusters/lab/root.yaml
+#
+# Elle lit le dossier clusters/lab/apps/ et cree automatiquement
+# chaque Application ArgoCD qui s'y trouve.
+# Ajouter un composant = ajouter un fichier dans ce dossier + git push.
+# ==================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  # Projet ArgoCD par defaut (regroupement et droits).
+  project: default
+
+  # OU lire : le depot, la branche, le dossier.
+  source:
+    repoURL: git@github.com:ramanantsoa009-rgb/Projet-k3s-DUAL-BACKUP---ORBSTAK.git
+    targetRevision: main
+    path: clusters/lab/apps
+
+  # OU appliquer : ce cluster (adresse interne de l'API),
+  # dans l'espace de noms d'ArgoCD (les objets "Application" y vivent).
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+
+  syncPolicy:
+    automated:
+      # Si un fichier est retire du dossier, l'Application correspondante
+      # est supprimee.
+      prune: true
+      # Si quelqu'un modifie une Application a la main, ArgoCD remet
+      # la version de Git.
+      selfHeal: true

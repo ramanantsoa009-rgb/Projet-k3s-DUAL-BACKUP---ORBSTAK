@@ -1,0 +1,30 @@
+# ==================================================================
+# Labo k3s HA - Reglages du chart Helm "argo-cd"
+#
+# Installation initiale (une seule fois, a la main) :
+#   helm install argocd argo/argo-cd -n argocd --create-namespace \
+#     -f platform/argocd/values.yaml
+#
+# Ensuite, ArgoCD pourra se gerer lui-meme depuis ce depot.
+# ==================================================================
+
+# Dex : connexion via un fournisseur d'identite externe (GitHub, Google...).
+# Inutile pour le labo : on utilise le compte "admin" integre.
+dex:
+  enabled: false
+
+# Notifications (Slack, e-mail...) : desactivees pour economiser la RAM.
+notifications:
+  enabled: false
+
+# Une seule copie de chaque composant pour le labo.
+# Si ArgoCD s'arrete, les applis continuent de tourner :
+# seuls les deploiements sont suspendus jusqu'a son retour.
+controller:
+  replicas: 1
+server:
+  replicas: 1
+repoServer:
+  replicas: 1
+applicationSet:
+  replicas: 1

@@ -1,0 +1,29 @@
+# ==================================================================
+# Labo k3s HA - Application ArgoCD : reglages de Traefik
+# Applique le contenu de platform/traefik/ (HelmChartConfig).
+# ==================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik-config
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: git@github.com:ramanantsoa009-rgb/Projet-k3s-DUAL-BACKUP---ORBSTAK.git
+    targetRevision: main
+    path: platform/traefik
+
+  # Traefik vit dans l'espace de noms systeme de k3s.
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+
+  syncPolicy:
+    automated:
+      # Prudence sur un composant systeme : ArgoCD ne supprime jamais
+      # automatiquement ce qui disparait de Git (prune desactive).
+      prune: false
+      # Toute modification manuelle est remplacee par la version de Git.
+      selfHeal: true
