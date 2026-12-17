@@ -1,0 +1,54 @@
+# ==================================================================
+# Labo k3s HA - Application ArgoCD : operateur CloudNativePG
+#
+# Installe le chart Helm OFFICIEL (pas notre depot), version fixee.
+# L'operateur gere les clusters PostgreSQL : creation, replication,
+# surveillance et BASCULE automatique en cas de panne.
+# ==================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cnpg-operator
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    # Depot de charts Helm officiel de CloudNativePG (public).
+    repoURL: https://cloudnative-pg.github.io/charts
+    chart: cloudnative-pg
+    # Version FIXEE du chart (operateur CloudNativePG 1.31.0).
+    targetRevision: 0.30.0
+    helm:
+      releaseName: cnpg
+      valuesObject:
+        # 2 copies de l'operateur : une seule est active (leader),
+        # l'autre prend le relais immediatement si son noeud tombe.
+        # Indispensable : c'est l'operateur qui declenche la bascule PostgreSQL.
+        replicaCount: 2
+
+        # Jamais 2 copies sur le meme noeud. vps3 est exclu par son taint
+        # (l'operateur ne le tolere pas) : 1 copie sur vps1, 1 sur vps2.
+        affinity:
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: cloudnative-pg
+                topologyKey: kubernetes.io/hostname
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cnpg-system
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # Cree l'espace de noms "cnpg-system" s'il n'existe pas.
+      - CreateNamespace=true
+      # Methode d'application "cote serveur" : obligatoire ici, car les
+      # definitions de ressources (CRD) de CloudNativePG sont trop
+      # volumineuses pour la methode classique.
+      - ServerSideApply=true
