@@ -1,0 +1,36 @@
+===== ETAT PENDANT LA PANNE : Fri Dec 18 14:15:43 +04 2026 =====
+
+--- Noeuds ---
+NAME   STATUS     ROLES                AGE   VERSION
+vps1   NotReady   control-plane,etcd   23h   v1.37.3+k3s1
+vps2   Ready      control-plane,etcd   23h   v1.37.3+k3s1
+vps3   Ready      control-plane,etcd   23h   v1.37.3+k3s1
+
+--- PostgreSQL ---
+NAME      AGE   INSTANCES   READY   STATUS                                       PRIMARY
+pg-main   21h   2           1       Waiting for the instances to become active   pg-main-2
+
+--- Applis ---
+NAME                     READY   STATUS        RESTARTS   AGE     IP           NODE     NOMINATED NODE   READINESS GATES
+umami-67869dd48d-7t8nm   1/1     Running       0          30m     10.42.2.21   vps2     <none>           <none>
+umami-67869dd48d-xx45t   0/1     Pending       0          5m20s   <none>       <none>   <none>           <none>
+umami-67869dd48d-zclpk   1/1     Terminating   0          27m     10.42.0.22   vps1     <none>           <none>
+NAME                      READY   STATUS        RESTARTS   AGE     IP           NODE     NOMINATED NODE   READINESS GATES
+whoami-765dd484d5-2569g   1/1     Terminating   0          146m    10.42.0.20   vps1     <none>           <none>
+whoami-765dd484d5-f7k62   1/1     Running       0          146m    10.42.2.19   vps2     <none>           <none>
+whoami-765dd484d5-sqdb5   0/1     Pending       0          5m20s   <none>       <none>   <none>           <none>
+
+--- Infisical ---
+NAME                                                        READY   STATUS        RESTARTS   AGE     IP           NODE   NOMINATED NODE   READINESS GATES
+infisical-infisical-standalone-infisical-765c6b55b5-2mq5s   1/1     Terminating   0          173m    10.42.0.19   vps1   <none>           <none>
+infisical-infisical-standalone-infisical-765c6b55b5-lwsdv   1/1     Running       0          50s     10.42.2.25   vps2   <none>           <none>
+valkey-cc776f999-qhlpm                                      1/1     Running       0          3h37m   10.42.2.17   vps2   <none>           <none>
+
+--- ArgoCD ---
+NAME                                                READY   STATUS        RESTARTS   AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+argocd-application-controller-0                     1/1     Terminating   0          22h   10.42.0.14   vps1   <none>           <none>
+argocd-applicationset-controller-5c84cb99cc-gbs27   1/1     Running       0          22h   10.42.2.13   vps2   <none>           <none>
+argocd-redis-864694766-phggv                        1/1     Running       0          22h   10.42.2.11   vps2   <none>           <none>
+argocd-repo-server-7fbcfbc7b-5dwqd                  1/1     Terminating   0          22h   10.42.0.13   vps1   <none>           <none>
+argocd-repo-server-7fbcfbc7b-z8wb5                  1/1     Running       0          49s   10.42.2.27   vps2   <none>           <none>
+argocd-server-6448f47c96-6mvsc                      1/1     Running       0          22h   10.42.2.12   vps2   <none>           <none>

@@ -1,0 +1,57 @@
+===== ETAT AVANT COUPURE : Fri Dec 18 14:04:49 +04 2026 =====
+
+--- Noeuds ---
+NAME   STATUS   ROLES                AGE   VERSION
+vps1   Ready    control-plane,etcd   23h   v1.37.3+k3s1
+vps2   Ready    control-plane,etcd   23h   v1.37.3+k3s1
+vps3   Ready    control-plane,etcd   23h   v1.37.3+k3s1
+
+--- PostgreSQL ---
+Cluster Summary
+Name                     db/pg-main
+System ID:               7720255151167492119
+PostgreSQL Image:        ghcr.io/cloudnative-pg/postgresql:18
+Primary instance:        pg-main-1
+Primary promotion time:  2026-12-17 12:53:00 +0000 UTC (21h11m50s)
+Status:                  Cluster in healthy state 
+Instances:               2
+Ready instances:         2
+Size:                    645M
+Current Write LSN:       0/21001B18 (Timeline: 1 - WAL File: 000000010000000000000021)
+
+
+--- Instances PostgreSQL ---
+NAME        READY   STATUS    RESTARTS   AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+pg-main-1   1/1     Running   0          21h   10.42.0.17   vps1   <none>           <none>
+pg-main-2   1/1     Running   0          21h   10.42.2.16   vps2   <none>           <none>
+
+--- Applis ---
+NAME                     READY   STATUS    RESTARTS   AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+umami-67869dd48d-7t8nm   1/1     Running   0          20m   10.42.2.21   vps2   <none>           <none>
+umami-67869dd48d-zclpk   1/1     Running   0          16m   10.42.0.22   vps1   <none>           <none>
+NAME                      READY   STATUS    RESTARTS   AGE    IP           NODE   NOMINATED NODE   READINESS GATES
+whoami-765dd484d5-2569g   1/1     Running   0          135m   10.42.0.20   vps1   <none>           <none>
+whoami-765dd484d5-f7k62   1/1     Running   0          135m   10.42.2.19   vps2   <none>           <none>
+
+--- Traefik et CoreDNS ---
+coredns-88dbc76d5-bmhbc                   1/1     Running     0             22h   10.42.2.8    vps2   <none>           <none>
+coredns-88dbc76d5-czmlw                   1/1     Running     0             22h   10.42.0.12   vps1   <none>           <none>
+helm-install-traefik-7q8mp                0/1     Completed   0             22h   10.42.2.6    vps2   <none>           <none>
+helm-install-traefik-crd-2qfqd            0/1     Completed   0             23h   <none>       vps1   <none>           <none>
+svclb-traefik-eafee6fd-f48dw              2/2     Running     0             22h   10.42.2.3    vps2   <none>           <none>
+svclb-traefik-eafee6fd-jgf6l              2/2     Running     0             22h   10.42.0.10   vps1   <none>           <none>
+traefik-8678c4c4c9-8d7jj                  1/1     Running     0             22h   10.42.0.11   vps1   <none>           <none>
+traefik-8678c4c4c9-bh74l                  1/1     Running     0             22h   10.42.2.7    vps2   <none>           <none>
+
+--- Infisical, Valkey ---
+NAME                                                        READY   STATUS    RESTARTS   AGE     IP           NODE   NOMINATED NODE   READINESS GATES
+infisical-infisical-standalone-infisical-765c6b55b5-2mq5s   1/1     Running   0          162m    10.42.0.19   vps1   <none>           <none>
+valkey-cc776f999-qhlpm                                      1/1     Running   0          3h27m   10.42.2.17   vps2   <none>           <none>
+
+--- ArgoCD ---
+NAME                                                READY   STATUS    RESTARTS   AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+argocd-application-controller-0                     1/1     Running   0          21h   10.42.0.14   vps1   <none>           <none>
+argocd-applicationset-controller-5c84cb99cc-gbs27   1/1     Running   0          21h   10.42.2.13   vps2   <none>           <none>
+argocd-redis-864694766-phggv                        1/1     Running   0          21h   10.42.2.11   vps2   <none>           <none>
+argocd-repo-server-7fbcfbc7b-5dwqd                  1/1     Running   0          21h   10.42.0.13   vps1   <none>           <none>
+argocd-server-6448f47c96-6mvsc                      1/1     Running   0          21h   10.42.2.12   vps2   <none>           <none>

@@ -1,0 +1,65 @@
+===== ETAT APRES RETOUR DE vps1 : Fri Dec 18 14:35:02 +04 2026 =====
+
+--- Noeuds ---
+NAME   STATUS   ROLES                AGE   VERSION
+vps1   Ready    control-plane,etcd   24h   v1.37.3+k3s1
+vps2   Ready    control-plane,etcd   23h   v1.37.3+k3s1
+vps3   Ready    control-plane,etcd   23h   v1.37.3+k3s1
+
+--- PostgreSQL ---
+Cluster Summary
+Name                     db/pg-main
+System ID:               7720255151167492119
+PostgreSQL Image:        ghcr.io/cloudnative-pg/postgresql:18
+Primary instance:        pg-main-2
+Primary promotion time:  2026-12-18 10:09:59 +0000 UTC (25m4s)
+Status:                  Cluster in healthy state 
+Instances:               2
+Ready instances:         2
+Size:                    693M
+Current Write LSN:       0/26000A80 (Timeline: 2 - WAL File: 000000020000000000000026)
+
+Continuous Backup not configured
+
+Streaming Replication status
+Replication Slots Enabled
+Name       Sent LSN    Write LSN   Flush LSN   Replay LSN  Write Lag        Flush Lag        Replay Lag      State      Sync State  Sync Priority  Replication Slot
+----       --------    ---------   ---------   ----------  ---------        ---------        ----------      -----      ----------  -------------  ----------------
+pg-main-1  0/26000A80  0/26000A80  0/26000A80  0/26000A80  00:00:00.000469  00:00:00.002601  00:00:00.00268  streaming  quorum      1              active
+
+Instances status
+Name       Current LSN  Replication role  Status  QoS        Manager Version  Node
+----       -----------  ----------------  ------  ---        ---------------  ----
+pg-main-2  0/26000A80   Primary           OK      Burstable  1.31.0           vps2
+pg-main-1  0/26000A80   Standby (sync)    OK      Burstable  1.31.0           vps1
+
+
+--- Applis ---
+NAME                     READY   STATUS    RESTARTS   AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+umami-67869dd48d-7t8nm   1/1     Running   0          50m   10.42.2.21   vps2   <none>           <none>
+umami-67869dd48d-xx45t   1/1     Running   0          24m   10.42.0.23   vps1   <none>           <none>
+NAME                      READY   STATUS    RESTARTS   AGE    IP           NODE   NOMINATED NODE   READINESS GATES
+whoami-765dd484d5-f7k62   1/1     Running   0          165m   10.42.2.19   vps2   <none>           <none>
+whoami-765dd484d5-sqdb5   1/1     Running   0          24m    10.42.0.27   vps1   <none>           <none>
+
+--- Traefik et CoreDNS ---
+coredns-88dbc76d5-bmhbc                   1/1     Running     0             22h   10.42.2.8    vps2   <none>           <none>
+coredns-88dbc76d5-vnch8                   1/1     Running     0             20m   10.42.0.25   vps1   <none>           <none>
+helm-install-traefik-7q8mp                0/1     Completed   0             23h   10.42.2.6    vps2   <none>           <none>
+svclb-traefik-eafee6fd-f48dw              2/2     Running     0             23h   10.42.2.3    vps2   <none>           <none>
+svclb-traefik-eafee6fd-jgf6l              2/2     Running     2 (16m ago)   23h   10.42.0.30   vps1   <none>           <none>
+traefik-8678c4c4c9-bh74l                  1/1     Running     0             23h   10.42.2.7    vps2   <none>           <none>
+traefik-8678c4c4c9-vsrgf                  1/1     Running     0             20m   10.42.0.24   vps1   <none>           <none>
+
+--- Infisical, Valkey ---
+NAME                                                        READY   STATUS    RESTARTS   AGE     IP           NODE   NOMINATED NODE   READINESS GATES
+infisical-infisical-standalone-infisical-765c6b55b5-lwsdv   1/1     Running   0          20m     10.42.2.25   vps2   <none>           <none>
+valkey-cc776f999-qhlpm                                      1/1     Running   0          3h57m   10.42.2.17   vps2   <none>           <none>
+
+--- ArgoCD ---
+NAME                                                READY   STATUS    RESTARTS   AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+argocd-application-controller-0                     1/1     Running   0          16m   10.42.0.28   vps1   <none>           <none>
+argocd-applicationset-controller-5c84cb99cc-gbs27   1/1     Running   0          22h   10.42.2.13   vps2   <none>           <none>
+argocd-redis-864694766-phggv                        1/1     Running   0          22h   10.42.2.11   vps2   <none>           <none>
+argocd-repo-server-7fbcfbc7b-z8wb5                  1/1     Running   0          20m   10.42.2.27   vps2   <none>           <none>
+argocd-server-6448f47c96-6mvsc                      1/1     Running   0          22h   10.42.2.12   vps2   <none>           <none>
