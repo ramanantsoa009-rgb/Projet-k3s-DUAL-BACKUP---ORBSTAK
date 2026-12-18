@@ -1,0 +1,30 @@
+# ==================================================================
+# Labo k3s HA - Application ArgoCD : Valkey (Redis d'Infisical)
+#
+# Applique le contenu de platform/valkey/ dans l'espace "infisical".
+# Donnees reconstructibles (cache) : suppression automatique autorisee.
+# ==================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: valkey
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: git@github.com:ramanantsoa009-rgb/Projet-k3s-DUAL-BACKUP---ORBSTAK.git
+    targetRevision: main
+    path: platform/valkey
+
+  # L'espace de noms "infisical" existe deja (cree a la main avec le Secret).
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: infisical
+
+  syncPolicy:
+    automated:
+      # Objet retire de Git = objet supprime du cluster (cache sans risque).
+      prune: true
+      # Toute modification manuelle est remplacee par la version de Git.
+      selfHeal: true

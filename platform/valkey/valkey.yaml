@@ -1,0 +1,95 @@
+# ==================================================================
+# Labo k3s HA - Valkey (equivalent libre de Redis) pour Infisical
+#
+# Usage : cache et file de taches d'Infisical (donnees reconstructibles).
+# Choix HA :
+#  - PAS de volume : Valkey peut redemarrer sur n'importe quel noeud.
+#  - Tolerances de 30 s : si son noeud tombe, il est recree ailleurs
+#    apres 30 s (au lieu de 5 min par defaut).
+# ==================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: valkey
+  namespace: infisical
+  labels:
+    app: valkey
+spec:
+  # Une seule copie : Infisical n'a pas besoin de plus pour un cache.
+  replicas: 1
+  # "Recreate" : on arrete l'ancienne copie avant de lancer la nouvelle
+  # (jamais 2 Valkey en meme temps avec des contenus differents).
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: valkey
+  template:
+    metadata:
+      labels:
+        app: valkey
+    spec:
+      # Bascule rapide : si le noeud devient injoignable ou "pas pret",
+      # le pod est expulse apres 30 s (au lieu de 300 s par defaut)
+      # puis recree sur un noeud sain.
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      containers:
+        - name: valkey
+          image: valkey/valkey:8.1
+          # --requirepass : mot de passe obligatoire (lu dans le Secret).
+          # --save "" et --appendonly no : aucune ecriture sur disque
+          # (cache volatile, coherent avec l'absence de volume).
+          args:
+            - "--requirepass"
+            - "$(VALKEY_PASSWORD)"
+            - "--save"
+            - ""
+            - "--appendonly"
+            - "no"
+          env:
+            - name: VALKEY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: valkey-auth
+                  key: password
+          ports:
+            - name: valkey
+              containerPort: 6379
+          # Pret a recevoir du trafic quand le port repond.
+          readinessProbe:
+            tcpSocket:
+              port: 6379
+            periodSeconds: 5
+          # Redemarre le conteneur s'il ne repond plus.
+          livenessProbe:
+            tcpSocket:
+              port: 6379
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+---
+# Adresse stable de Valkey dans le cluster : valkey.infisical.svc:6379
+apiVersion: v1
+kind: Service
+metadata:
+  name: valkey
+  namespace: infisical
+spec:
+  selector:
+    app: valkey
+  ports:
+    - name: valkey
+      port: 6379
+      targetPort: 6379
