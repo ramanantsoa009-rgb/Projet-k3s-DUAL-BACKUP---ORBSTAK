@@ -61,3 +61,14 @@ spec:
       cpu: 100m
     limits:
       memory: 512Mi
+    # Utilisateurs (roles) geres par l'operateur, en plus de "app".
+  # Le mot de passe est lu dans un Secret cree a la main (secret de demarrage),
+  # jamais ecrit dans Git.
+  managed:
+    roles:
+      - name: infisical
+        ensure: present
+        # Autorise la connexion (un role sans "login" ne peut pas se connecter).
+        login: true
+        passwordSecret:
+          name: pg-main-infisical
