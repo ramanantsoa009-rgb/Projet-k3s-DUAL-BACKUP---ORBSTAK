@@ -1,0 +1,37 @@
+# ==================================================================
+# Labo k3s HA - Application ArgoCD : operateur Infisical
+#
+# Chart Helm OFFICIEL "secrets-operator", version fixee.
+# L'operateur lit les secrets dans Infisical et les recopie dans des
+# Secrets Kubernetes (objets "InfisicalSecret"), toutes les minutes.
+# ==================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: infisical-operator
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    # Meme depot de charts officiel qu'Infisical.
+    repoURL: https://dl.cloudsmith.io/public/infisical/helm-charts/helm/charts/
+    chart: secrets-operator
+    # Version FIXEE du chart de l'operateur.
+    targetRevision: 0.11.22
+    helm:
+      releaseName: infisical-operator
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: infisical-operator
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # Cree l'espace de noms "infisical-operator" s'il n'existe pas.
+      - CreateNamespace=true
+      # Necessaire pour les definitions de ressources (CRD) de l'operateur.
+      - ServerSideApply=true
