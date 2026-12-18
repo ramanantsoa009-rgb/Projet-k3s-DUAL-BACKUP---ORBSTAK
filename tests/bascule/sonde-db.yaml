@@ -1,0 +1,76 @@
+# ==================================================================
+# Labo k3s HA - Sonde BASE DE DONNEES pour la simulation de panne
+#
+# Tourne sur vps2, dans l'espace "db" (pour lire le Secret pg-main-app).
+# Chaque seconde, ecrit une ligne dans la table "sonde" (base "app")
+# via pg-main-rw (toujours la primaire), et affiche :
+#   HEURE  id=<numero de la ligne>  primaire=<noeud du serveur>
+# ou "ECHEC" si l'ecriture n'a pas abouti.
+#
+# Application manuelle (outil de test, hors ArgoCD) :
+#   kubectl apply -f tests/bascule/sonde-db.yaml
+# Lecture en direct :
+#   kubectl -n db logs -f sonde-db
+# ==================================================================
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sonde-db
+  namespace: db
+spec:
+  # Fixee sur vps2 : elle doit survivre a la coupure de vps1.
+  nodeSelector:
+    kubernetes.io/hostname: vps2
+  containers:
+    - name: sonde
+      # Image PostgreSQL 18 de CloudNativePG : contient le client psql
+      # (deja telechargee sur vps2, demarrage immediat).
+      image: ghcr.io/cloudnative-pg/postgresql:18
+      command: ["/bin/bash", "-c"]
+      args:
+        - |
+          # 2 s maximum pour se connecter, 3 s maximum par ecriture.
+          export PGCONNECT_TIMEOUT=2
+          export PGOPTIONS="-c statement_timeout=3000"
+
+          # Creation de la table (une seule fois ; on reessaie tant que
+          # la base ne repond pas).
+          until psql "$URI" -qc "CREATE TABLE IF NOT EXISTS sonde (
+                 id       bigserial PRIMARY KEY,
+                 ecrit_le timestamptz DEFAULT now())"; do
+            sleep 1
+          done
+
+          while true; do
+            HEURE=$(date +%H:%M:%S)
+            # Ecrit une ligne ; renvoie son numero et l'IP du serveur qui l'a acceptee.
+            R=$(psql "$URI" -qtAF' ' -v ON_ERROR_STOP=1 -c \
+                "INSERT INTO sonde DEFAULT VALUES RETURNING id, inet_server_addr()" 2>/dev/null)
+            if [ -n "$R" ]; then
+              ID=${R%% *}
+              IP=${R##* }
+              # Traduction plage d'adresses -> noeud.
+              case "$IP" in
+                10.42.0.*) NOEUD="vps1" ;;
+                10.42.2.*) NOEUD="vps2" ;;
+                *)         NOEUD="$IP" ;;
+              esac
+              echo "$HEURE  id=$ID  primaire=$NOEUD"
+            else
+              echo "$HEURE  ECHEC (ecriture impossible)"
+            fi
+            sleep 1
+          done
+      env:
+        # Adresse de connexion de l'utilisateur "app" (Secret cree par CloudNativePG).
+        - name: URI
+          valueFrom:
+            secretKeyRef:
+              name: pg-main-app
+              key: uri
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 64Mi

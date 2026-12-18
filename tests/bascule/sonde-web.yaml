@@ -1,0 +1,56 @@
+# ==================================================================
+# Labo k3s HA - Sonde WEB pour la simulation de panne
+#
+# Tourne sur vps2 (le noeud qui survit a la coupure de vps1).
+# Chaque seconde, interroge Umami et whoami EN PASSANT PAR TRAEFIK,
+# comme le ferait un visiteur, et affiche :
+#   HEURE  umami=<code HTTP>  whoami=<noeud qui a repondu>
+# Code 200 = OK ; 000 = pas de reponse ; 502/503/504 = erreur.
+#
+# Application manuelle (outil de test, hors ArgoCD) :
+#   kubectl apply -f tests/bascule/sonde-web.yaml
+# Lecture en direct :
+#   kubectl -n sonde logs -f sonde-web
+# ==================================================================
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sonde-web
+  namespace: sonde
+spec:
+  # Fixee sur vps2 : elle doit survivre a la coupure de vps1.
+  nodeSelector:
+    kubernetes.io/hostname: vps2
+  containers:
+    - name: sonde
+      # Petite image contenant curl et un shell.
+      image: curlimages/curl:8.11.1
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          # Adresse interne de Traefik (ses 2 copies : vps1 et vps2).
+          TRAEFIK="http://traefik.kube-system.svc.cluster.local"
+          while true; do
+            HEURE=$(date +%H:%M:%S)
+            # Code HTTP de la page de sante d'Umami (2 s maximum par essai).
+            UMAMI=$(curl -s -o /dev/null -m 2 -w "%{http_code}" \
+              -H "Host: umami.localhost" "$TRAEFIK/api/heartbeat")
+            # Adresse du pod whoami qui a repondu (plage 10.42.x).
+            IP=$(curl -s -m 2 -H "Host: whoami.localhost" "$TRAEFIK/" \
+              | grep -m1 "^IP: 10\.42\." | cut -d' ' -f2)
+            # Traduction plage d'adresses -> noeud.
+            case "$IP" in
+              10.42.0.*) NOEUD="vps1" ;;
+              10.42.2.*) NOEUD="vps2" ;;
+              "")        NOEUD="AUCUN" ;;
+              *)         NOEUD="$IP" ;;
+            esac
+            echo "$HEURE  umami=$UMAMI  whoami=$NOEUD"
+            sleep 1
+          done
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          memory: 32Mi
