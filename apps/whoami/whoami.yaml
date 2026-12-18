@@ -1,0 +1,96 @@
+# ==================================================================
+# Labo k3s HA - Appli "whoami" : affiche quel pod / quel noeud repond
+#
+# Sert a VOIR la bascule : avant la panne, reponses de vps1 et vps2 ;
+# vps1 coupe, toutes les reponses viennent de vps2.
+# Acces : http://whoami.localhost (via Traefik)
+# ==================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whoami
+  namespace: whoami
+  labels:
+    app: whoami
+spec:
+  # 2 copies : une sur vps1, une sur vps2.
+  replicas: 2
+  selector:
+    matchLabels:
+      app: whoami
+  template:
+    metadata:
+      labels:
+        app: whoami
+    spec:
+      # Jamais 2 copies sur le meme noeud.
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: whoami
+              topologyKey: kubernetes.io/hostname
+      # Bascule rapide : pod expulse apres 30 s si son noeud tombe.
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      containers:
+        - name: whoami
+          # Image officielle de Traefik Labs (ARM et x86).
+          image: traefik/whoami:v1.10
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi
+---
+# Adresse stable devant les 2 copies (repartition automatique).
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami
+  namespace: whoami
+spec:
+  selector:
+    app: whoami
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+---
+# Regle d'entree pour Traefik : "whoami.localhost" -> Service whoami.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: whoami
+  namespace: whoami
+spec:
+  # Traefik (installe par k3s) gere cette regle.
+  ingressClassName: traefik
+  rules:
+    - host: whoami.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: whoami
+                port:
+                  number: 80

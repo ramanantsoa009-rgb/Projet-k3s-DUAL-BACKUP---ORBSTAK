@@ -1,0 +1,29 @@
+# ==================================================================
+# Labo k3s HA - Application ArgoCD : appli "whoami"
+#
+# Applique le contenu de apps/whoami/ dans l'espace de noms "whoami".
+# Sert a visualiser la bascule entre vps1 et vps2.
+# ==================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: whoami
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: git@github.com:ramanantsoa009-rgb/Projet-k3s-DUAL-BACKUP---ORBSTAK.git
+    targetRevision: main
+    path: apps/whoami
+
+  # L'espace de noms "whoami" existe deja (cree pour la validation).
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: whoami
+
+  syncPolicy:
+    automated:
+      # Appli sans donnees : suppression automatique autorisee.
+      prune: true
+      selfHeal: true
