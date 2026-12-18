@@ -1,0 +1,30 @@
+# ==================================================================
+# Labo k3s HA - Application ArgoCD : appli Umami
+#
+# Applique apps/umami/ dans l'espace "umami" :
+# synchronisation des secrets (Infisical) + Deployment + Service + Ingress.
+# Les donnees sont dans pg-main (pas dans cet espace) : suppression
+# automatique des objets de l'appli autorisee.
+# ==================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: umami
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: git@github.com:ramanantsoa009-rgb/Projet-k3s-DUAL-BACKUP---ORBSTAK.git
+    targetRevision: main
+    path: apps/umami
+
+  # L'espace "umami" existe deja (cree avec le Secret d'identite).
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: umami
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

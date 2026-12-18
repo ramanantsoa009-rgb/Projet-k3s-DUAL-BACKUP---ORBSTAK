@@ -1,0 +1,119 @@
+# ==================================================================
+# Labo k3s HA - Appli Umami (statistiques web, Next.js + PostgreSQL)
+#
+# - 2 copies, une par noeud (vps1 / vps2), bascule rapide (30 s)
+# - Variables d'environnement : Secret "umami-env" (depuis Infisical)
+# - Base : pg-main (via DATABASE_URL -> pg-main-rw, toujours la primaire)
+# - Acces : http://umami.localhost (via Traefik)
+# ==================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: umami
+  namespace: umami
+  labels:
+    app: umami
+  annotations:
+    # L'operateur Infisical redemarre ce Deployment quand un secret
+    # de "umami-env" change (nouvelle valeur prise en compte).
+    secrets.infisical.com/auto-reload: "true"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: umami
+  template:
+    metadata:
+      labels:
+        app: umami
+    spec:
+      # Jamais 2 copies sur le meme noeud.
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: umami
+              topologyKey: kubernetes.io/hostname
+      # Bascule rapide : pod expulse apres 30 s si son noeud tombe.
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      containers:
+        - name: umami
+          # Image officielle, version fixee.
+          image: ghcr.io/umami-software/umami:3.0.3
+          ports:
+            - name: http
+              containerPort: 3000
+          # Toutes les cles du Secret deviennent des variables d'environnement :
+          # DATABASE_URL et APP_SECRET.
+          envFrom:
+            - secretRef:
+                name: umami-env
+          env:
+            # Next.js ecoute sur l'adresse de HOSTNAME : on force toutes
+            # les interfaces pour que Kubernetes puisse le joindre.
+            - name: HOSTNAME
+              value: "0.0.0.0"
+          # Pret quand Umami repond (au 1er demarrage, il cree ses tables).
+          readinessProbe:
+            httpGet:
+              path: /api/heartbeat
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          # Redemarrage s'il ne repond plus, avec une marge pour le 1er demarrage.
+          livenessProbe:
+            httpGet:
+              path: /api/heartbeat
+              port: 3000
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+---
+# Adresse stable devant les 2 copies.
+apiVersion: v1
+kind: Service
+metadata:
+  name: umami
+  namespace: umami
+spec:
+  selector:
+    app: umami
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000
+---
+# Regle d'entree pour Traefik : "umami.localhost" -> Service umami.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: umami
+  namespace: umami
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: umami.localhost
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: umami
+                port:
+                  number: 80
