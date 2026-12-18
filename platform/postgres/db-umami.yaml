@@ -1,0 +1,21 @@
+# ==================================================================
+# Labo k3s HA - Base de donnees "umami" dans le cluster pg-main
+# Proprietaire : utilisateur "umami" (declare dans pg-main.yaml).
+# ==================================================================
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: pg-main-umami
+  namespace: db
+  annotations:
+    # PROTECTION : ArgoCD ne supprime jamais une base automatiquement.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  # Nom de la base dans PostgreSQL.
+  name: umami
+  # Proprietaire : seul cet utilisateur a tous les droits dessus.
+  owner: umami
+  cluster:
+    name: pg-main
+  # Si cet objet est supprime, la base PostgreSQL est CONSERVEE.
+  databaseReclaimPolicy: retain

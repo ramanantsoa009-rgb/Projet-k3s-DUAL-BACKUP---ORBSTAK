@@ -66,9 +66,16 @@ spec:
   # jamais ecrit dans Git.
   managed:
     roles:
+      # Utilisateur d'Infisical (Secret pg-main-infisical).
       - name: infisical
         ensure: present
         # Autorise la connexion (un role sans "login" ne peut pas se connecter).
         login: true
         passwordSecret:
           name: pg-main-infisical
+      # Utilisateur de l'appli Umami (Secret pg-main-umami).
+      - name: umami
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pg-main-umami
