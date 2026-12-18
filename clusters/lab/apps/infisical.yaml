@@ -1,0 +1,59 @@
+# ==================================================================
+# Labo k3s HA - Application ArgoCD : Infisical (gestionnaire de secrets)
+#
+# Chart Helm OFFICIEL "infisical-standalone", version fixee.
+# - Base de donnees : notre cluster pg-main (replique, synchrone)
+# - Cache : notre Valkey
+# - Configuration : Secret "infisical-secrets" cree a la main
+#   (secrets de demarrage, jamais dans Git)
+# ==================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: infisical
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    # Depot de charts Helm officiel d'Infisical (public).
+    repoURL: https://dl.cloudsmith.io/public/infisical/helm-charts/helm/charts/
+    chart: infisical-standalone
+    # Version FIXEE du chart (Infisical v0.167.29).
+    targetRevision: 1.12.19
+    helm:
+      releaseName: infisical
+      valuesObject:
+        infisical:
+          # Une seule copie pour le labo : si Infisical s'arrete,
+          # les applis gardent leurs secrets deja synchronises.
+          replicaCount: 1
+          # Secret contenant ENCRYPTION_KEY, AUTH_SECRET,
+          # DB_CONNECTION_URI, REDIS_URL, SITE_URL.
+          kubeSecretRef: infisical-secrets
+          # Cree / met a jour les tables de la base au demarrage.
+          autoDatabaseSchemaMigration: true
+
+        # PAS de PostgreSQL integre : on utilise pg-main.
+        postgresql:
+          enabled: false
+
+        # PAS de Redis integre : on utilise Valkey.
+        redis:
+          enabled: false
+
+        # PAS d'Ingress NGINX : Traefik est deja present,
+        # et le labo passe par un tunnel (port-forward).
+        ingress:
+          enabled: false
+          nginx:
+            enabled: false
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: infisical
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
