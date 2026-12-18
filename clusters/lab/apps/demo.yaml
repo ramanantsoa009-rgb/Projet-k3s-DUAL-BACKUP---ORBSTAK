@@ -1,0 +1,29 @@
+# ==================================================================
+# Labo k3s HA - Application ArgoCD : appli de demonstration "demo"
+#
+# Applique le contenu de apps/demo/ dans l'espace de noms "demo".
+# Pour l'instant : la synchronisation des secrets Infisical
+# (InfisicalSecret). L'appli elle-meme viendra a l'etape 6.
+# ==================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: git@github.com:ramanantsoa009-rgb/Projet-k3s-DUAL-BACKUP---ORBSTAK.git
+    targetRevision: main
+    path: apps/demo
+
+  # L'espace de noms "demo" existe deja (cree avec le Secret d'identite).
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: demo
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
